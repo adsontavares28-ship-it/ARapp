@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>AR da Sorte - Compartilhamento de Rifa</title>
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Poppins', 'Playfair Display', 'Roboto', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #eef2ff 0%, #d9e6f5 100%);
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 10% 20%, rgba(0, 112, 243, 0.08), transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .app-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 2;
+        }
+
+        .header {
+            background: #ffffffcc;
+            backdrop-filter: blur(12px);
+            border-radius: 2rem;
+            padding: 1rem 2rem;
+            margin-bottom: 2rem;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 215, 0, 0.5);
+        }
+
+        .logo h1 {
+            font-size: 2rem;
+            background: linear-gradient(135deg, #0a2b5e, #1e4a8a, #3b82f6);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: 1px;
+            font-weight: 800;
+        }
+        .logo p {
+            color: #2c3e66;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .tab-btn {
+            background: #f8fafc;
+            border: none;
+            padding: 0.7rem 1.8rem;
+            border-radius: 3rem;
+            font-weight: 700;
+            cursor: pointer;
+            color: #0a2b5e;
+            transition: all 0.25s;
+            font-size: 0.95rem;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            border: 1px solid #cbd5e1;
+        }
+        .tab-btn.active {
+            background: #0a2b5e;
+            color: #ffd966;
+            box-shadow: 0 8px 20px rgba(10, 43, 94, 0.3);
+            border-color: #ffd966;
+        }
+        .tab-btn:hover:not(.active) {
+            background: #e0e7ff;
+            transform: translateY(-2px);
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(4px);
+            border-radius: 2rem;
+            padding: 1.8rem;
+            margin-bottom: 2rem;
+            border: 1px solid rgba(255, 215, 0, 0.4);
+            box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.15);
+        }
+        .card-title {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: #0a2b5e;
+            margin-bottom: 1.2rem;
+            border-left: 6px solid #ffc107;
+            padding-left: 1.2rem;
+        }
+
+        .rifa-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 1.8rem;
+        }
+        .rifa-card {
+            background: white;
+            border-radius: 1.8rem;
+            padding: 1.5rem;
+            transition: all 0.25s;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 10px 20px -8px rgba(0,0,0,0.1);
+            scroll-margin-top: 80px;
+        }
+        .rifa-card.highlight {
+            border: 3px solid #ffc107;
+            box-shadow: 0 0 0 4px rgba(255,193,7,0.3);
+            transform: scale(1.01);
+        }
+        .rifa-card:hover {
+            border-color: #ffc107;
+            transform: translateY(-6px);
+        }
+        .rifa-nome {
+            font-size: 1.6rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #0a2b5e, #2563eb);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .rifa-desc { color: #334155; margin: 0.6rem 0; font-weight: 500; }
+        .info-row { display: flex; justify-content: space-between; margin-top: 0.8rem; color: #1e293b; font-weight: 500; }
+        .preco { color: #059669; font-weight: 800; font-size: 1.1rem; }
+        
+        button {
+            background: linear-gradient(95deg, #0a2b5e, #1e4a8a);
+            border: none;
+            color: white;
+            font-weight: bold;
+            padding: 0.7rem 1rem;
+            border-radius: 3rem;
+            cursor: pointer;
+            transition: 0.2s;
+            margin-top: 1rem;
+            font-size: 0.95rem;
+        }
+        button:hover { transform: scale(0.98); opacity: 0.95; }
+        .flex-buttons {
+            display: flex;
+            gap: 0.8rem;
+            margin-top: 1rem;
+        }
+        .flex-buttons button {
+            flex: 1;
+            margin-top: 0;
+        }
+        .btn-whatsapp-share {
+            background: linear-gradient(95deg, #25d366, #128C7E);
+        }
+        .btn-copy-share {
+            background: linear-gradient(95deg, #2563eb, #1e40af);
+        }
+        button.danger { background: linear-gradient(95deg, #b91c1c, #dc2626); }
+        
+        .numero-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(55px, 1fr));
+            gap: 0.7rem;
+            margin: 1rem 0;
+            max-height: 280px;
+            overflow-y: auto;
+            padding: 0.5rem;
+        }
+        .numero {
+            background: #f1f5f9;
+            text-align: center;
+            padding: 0.6rem;
+            border-radius: 1.2rem;
+            font-weight: 700;
+            cursor: pointer;
+            border: 1px solid #cbd5e1;
+        }
+        .numero.disponivel { background: #dbeafe; border-color: #3b82f6; color: #1e3a8a; }
+        .numero.reservado { background: #fed7aa; border-color: #f97316; cursor: not-allowed; opacity: 0.8; }
+        .numero.vendido { background: #fecaca; border-color: #ef4444; text-decoration: line-through; cursor: not-allowed; opacity: 0.6; }
+        .numero.selecionado { background: #ffc107; color: #0a2b5e; transform: scale(0.96); }
+        
+        .form-group { margin-bottom: 1.2rem; }
+        input, textarea {
+            width: 100%;
+            padding: 0.8rem;
+            border-radius: 1.5rem;
+            border: 1px solid #cbd5e1;
+            background: white;
+            font-weight: 500;
+        }
+        input:focus { border-color: #ffc107; outline: none; box-shadow: 0 0 0 3px rgba(255,193,7,0.3); }
+        .pix-payment-area { background: #fef9e3; border-radius: 1.5rem; padding: 1.2rem; text-align: center; margin: 1rem 0; }
+        .qrcode-container { display: flex; justify-content: center; margin: 1rem 0; }
+        .pix-copy-area { background: #f1f5f9; padding: 0.8rem; border-radius: 1rem; font-family: monospace; word-break: break-all; font-size: 0.8rem; margin: 0.8rem 0; }
+        .admin-login { display: flex; gap: 0.8rem; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; }
+        .pedido-item { background: #f1f5f9; border-radius: 1.5rem; padding: 1.2rem; margin-bottom: 1rem; border-left: 8px solid #ffc107; }
+        .toast { position: fixed; bottom: 25px; right: 25px; background: #0a2b5e; color: #ffd966; padding: 12px 24px; border-radius: 3rem; z-index: 999; border-right: 4px solid #ffc107; font-weight: bold; }
+        .pix-config-area { background: #fef9e3; padding: 1rem; border-radius: 1.5rem; margin-bottom: 1.2rem; border: 1px solid #fde047; }
+        .empty-state { text-align: center; padding: 3rem 1rem; color: #5b6e8c; font-size: 1.2rem; }
+        .acompanhamento-item { background: white; border-radius: 1.2rem; padding: 1rem; margin-bottom: 1rem; border: 1px solid #e2e8f0; }
+        .status-badge { display: inline-block; padding: 0.2rem 0.8rem; border-radius: 2rem; font-size: 0.75rem; font-weight: bold; }
+        .status-pending { background: #fef3c7; color: #b45309; }
+        .status-approved { background: #d1fae5; color: #065f46; }
+        .share-box { background: #eef2ff; border-radius: 1.5rem; padding: 1rem; margin-bottom: 2rem; }
+        hr { border-color: #e2e8f0; margin: 1.2rem 0; }
+        
+        @media (max-width: 700px) {
+            .header { flex-direction: column; gap: 1rem; text-align: center; }
+            .numero-grid { grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); }
+            .flex-buttons { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div class="header">
+        <div class="logo">
+            <h1>✨ AR da Sorte ✨</h1>
+            <p>Compartilhe rifas diretamente via WhatsApp</p>
+        </div>
+        <div class="nav-tabs">
+            <button class="tab-btn active" data-tab="rifas">🎟️ Rifas</button>
+            <button class="tab-btn" data-tab="share">📢 Compartilhar</button>
+            <button class="tab-btn" data-tab="admin">👑 Admin</button>
+        </div>
+    </div>
+
+    <div id="rifas-view" class="view">
+        <div class="card">
+            <div class="card-title">🎯 Sorteios em Destaque</div>
+            <div id="rifas-list-container" class="rifa-grid">Carregando rifas...</div>
+        </div>
+    </div>
+
+    <div id="share-view" class="view" style="display:none;">
+        <div class="card">
+            <div class="card-title">📢 Compartilhe e Acompanhe</div>
+            <div class="share-box">
+                <h3 style="color:#0a2b5e;">🔗 Link geral da plataforma</h3>
+                <p>Compartilhe este link para que novos jogadores vejam todas as rifas disponíveis:</p>
+                <div style="display: flex; flex-wrap: wrap; gap: 0.8rem; margin: 1rem 0;">
+                    <input type="text" id="share-link-input" readonly style="flex:2;">
+                    <button id="copy-link-btn" style="width: auto; margin:0;">Copiar Link Geral</button>
+                    <button id="share-whatsapp-geral" class="btn-whatsapp-share" style="width: auto; margin:0;">💬 WhatsApp</button>
+                </div>
+            </div>
+            <hr>
+            <div>
+                <h3 style="color:#0a2b5e;">🔍 Acompanhe seu pedido</h3>
+                <div style="display: flex; flex-wrap: wrap; gap: 0.8rem;">
+                    <input type="email" id="acompanhar-email" placeholder="Seu e-mail cadastrado" style="flex:2;">
+                    <button id="btn-acompanhar" style="width: auto; margin:0; background:#059669;">Consultar</button>
+                </div>
+                <div id="resultado-acompanhamento" style="margin-top: 1.5rem;"></div>
+            </div>
+            <hr>
+            <div style="background:#fef9e3; border-radius:1.5rem; padding:1rem;">
+                <h3 style="color:#b45309;">ℹ️ Como funciona?</h3>
+                <p>1. Escolha uma rifa e selecione suas cotas.<br>
+                2. Preencha seus dados e finalize o pedido.<br>
+                3. Pague via Pix (QR Code gerado automaticamente).<br>
+                4. Aguarde a aprovação do administrador.<br>
+                5. Acompanhe aqui mesmo o status do seu pedido!</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="admin-view" class="view" style="display:none;">
+        <div class="card">
+            <div class="card-title">🔐 Área do Administrador</div>
+            <div class="admin-login">
+                <input type="password" id="admin-pass" placeholder="Senha de acesso" style="flex:1">
+                <button id="login-admin-btn">Entrar no Painel</button>
+            </div>
+            <div id="admin-panel-content" style="display:none;">
+                <div class="flex-buttons" style="margin-bottom:1rem;">
+                    <button id="create-rifa-btn">➕ Criar nova rifa</button>
+                </div>
+                <div class="pix-config-area">
+                    <h3>💳 Configuração da Chave PIX</h3>
+                    <div style="display: flex; flex-wrap: wrap; gap: 0.8rem;">
+                        <input type="text" id="admin-chave-pix-input" style="flex:2;">
+                        <button id="salvar-chave-pix-btn" style="width: auto; background: #10b981;">Salvar</button>
+                    </div>
+                </div>
+                <hr>
+                <h3>📋 Gerenciar Rifas</h3>
+                <div id="admin-rifas-list"></div>
+                <hr>
+                <h3>📦 Pedidos Pendentes</h3>
+                <div id="pending-orders-list"></div>
+                <h3 style="margin-top:1.5rem;">✅ Pedidos Aprovados</h3>
+                <div id="approved-orders-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de seleção de cotas -->
+    <div id="compra-modal" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:#000000aa; backdrop-filter:blur(8px); z-index:1000; align-items:center; justify-content:center; padding:1rem;">
+        <div class="card" style="max-width: 850px; width:100%; max-height:90vh; overflow-y:auto; background: white;">
+            <div style="display:flex; justify-content:space-between;">
+                <h2 id="modal-rifa-nome" class="card-title" style="border-left-color:#ffc107;">Rifa</h2>
+                <button id="close-modal" style="width:auto; background:#b91c1c;">✖ Fechar</button>
+            </div>
+            <div id="modal-detalhes"></div>
+            <div class="form-group">
+                <label>Seu Nome Completo *</label>
+                <input type="text" id="comprador-nome" placeholder="Ex: João Silva">
+            </div>
+            <div class="form-group">
+                <label>E-mail *</label>
+                <input type="email" id="comprador-email" placeholder="joao@email.com">
+            </div>
+            <div class="form-group">
+                <label>WhatsApp / Telefone *</label>
+                <input type="text" id="comprador-telefone" placeholder="(11) 99999-9999">
+            </div>
+            <button id="finalizar-pedido-btn" style="background:#059669;">✅ Confirmar e Gerar Pix</button>
+            <div id="erro-compra" style="color:#dc2626; margin-top:0.5rem;"></div>
+        </div>
+    </div>
+
+    <!-- Modal de Pagamento Pix -->
+    <div id="pix-modal" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:#000000cc; backdrop-filter:blur(8px); z-index:1100; align-items:center; justify-content:center; padding:1rem;">
+        <div class="card" style="max-width: 550px; width:100%; background: white; text-align: center;">
+            <div style="display:flex; justify-content:space-between;">
+                <h2 class="card-title" style="border-left-color:#10b981;">💳 Pagamento Pix</h2>
+                <button id="close-pix-modal" style="width:auto; background:#6b7280;">Fechar</button>
+            </div>
+            <div id="pix-qrcode" class="qrcode-container"></div>
+            <div class="pix-copy-area" id="pix-codigo-copia"></div>
+            <button id="copiar-codigo-pix">📋 Copiar código Pix</button>
+            <p style="margin-top:1rem;">Após o pagamento, o administrador aprovará manualmente.</p>
+            <button id="voltar-rifas-btn" style="background:#0a2b5e;">Voltar para Rifas</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- MODEL (dados vazios inicialmente) ---
+    let rifas = [];
+    let pedidos = [];
+    let nextRifaId = 1;
+    let nextPedidoId = 1;
+    let currentRifaDetalhe = null;
+    let cotasSelecionadas = [];
+    let adminAutenticado = false;
+    let chavePix = "sorte@ardasorte.com.br";
+    const ADMIN_SENHA = "adson755";
+
+    function loadData() {
+        const storedKey = localStorage.getItem("ardasorte_chave_pix");
+        if(storedKey) chavePix = storedKey;
+        const storedRifas = localStorage.getItem("ardasorte_rifas");
+        const storedPedidos = localStorage.getItem("ardasorte_pedidos");
+        const storedIds = localStorage.getItem("ardasorte_ids");
+        if(storedRifas) rifas = JSON.parse(storedRifas);
+        if(storedPedidos) pedidos = JSON.parse(storedPedidos);
+        if(storedIds) { const ids = JSON.parse(storedIds); nextRifaId = ids.nextRifaId; nextPedidoId = ids.nextPedidoId; }
+        if(rifas.length === 0) nextRifaId = 1;
+        if(pedidos.length === 0) nextPedidoId = 1;
+        saveData();
+    }
+    function saveData() {
+        localStorage.setItem("ardasorte_rifas", JSON.stringify(rifas));
+        localStorage.setItem("ardasorte_pedidos", JSON.stringify(pedidos));
+        localStorage.setItem("ardasorte_ids", JSON.stringify({ nextRifaId, nextPedidoId }));
+        localStorage.setItem("ardasorte_chave_pix", chavePix);
+    }
+    function getCotasIndisponiveis(rifaId) {
+        const ocupadas = new Set(), reservadas = new Set();
+        pedidos.forEach(p => {
+            if(p.rifaId === rifaId) {
+                if(p.status === 'approved') p.cotas.forEach(c => ocupadas.add(c));
+                else if(p.status === 'pending') p.cotas.forEach(c => reservadas.add(c));
+            }
+        });
+        return { ocupadas: Array.from(ocupadas), reservadas: Array.from(reservadas) };
+    }
+    function gerarPayloadPix(valorTotal, identificadorPedido) {
+        const nomeRecebedor = "AR DA SORTE";
+        const cidade = "BRASIL";
+        const chave = chavePix;
+        const valor = valorTotal.toFixed(2);
+        const txid = `PED${identificadorPedido}`.substring(0, 25);
+        let payload = "000201";
+        payload += "26";
+        payload += "0014BR.GOV.BCB.PIX";
+        payload += "01" + String(chave.length).padStart(2,'0') + chave;
+        payload += "52040000";
+        payload += "5303986";
+        if(valor !== "0.00") {
+            let valorStr = valor.replace('.', '');
+            payload += "54" + String(valorStr.length).padStart(2,'0') + valorStr;
+        }
+        payload += "5802BR";
+        payload += "59" + String(nomeRecebedor.length).padStart(2,'0') + nomeRecebedor;
+        payload += "60" + String(cidade.length).padStart(2,'0') + cidade;
+        payload += "62";
+        let txidStr = txid;
+        payload += "05" + String(txidStr.length).padStart(2,'0') + txidStr;
+        payload += "6304";
+        payload += "0000";
+        return payload.toUpperCase();
+    }
+    function exibirPagamentoPix(pedido) {
+        const rifa = rifas.find(r => r.id === pedido.rifaId);
+        if(!rifa) return;
+        const valorTotal = pedido.cotas.length * rifa.preco;
+        const payload = gerarPayloadPix(valorTotal, pedido.id);
+        const container = document.getElementById("pix-qrcode");
+        container.innerHTML = "";
+        new QRCode(container, { text: payload, width: 220, height: 220 });
+        document.getElementById("pix-codigo-copia").innerText = payload;
+        document.getElementById("pix-modal").style.display = "flex";
+    }
+    function showToast(msg) {
+        let toast = document.createElement('div'); toast.className = 'toast'; toast.innerText = msg;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    }
+    function escapeHtml(str) { return str.replace(/[&<>]/g, function(m){ if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}); }
+
+    // Gera link absoluto com parâmetro da rifa
+    function getRifaShareUrl(rifaId) {
+        const url = new URL(window.location.href);
+        url.searchParams.set('rifa', rifaId);
+        return url.toString();
+    }
+
+    function compartilharRifaWhatsApp(rifaId, nomeRifa) {
+        const url = getRifaShareUrl(rifaId);
+        const texto = `🎟️ *${nomeRifa}* - AR da Sorte\nParticipe desse sorteio incrível! Clique no link e escolha seus números:\n${url}`;
+        window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank');
+    }
+
+    function copiarLinkRifa(rifaId) {
+        const url = getRifaShareUrl(rifaId);
+        navigator.clipboard.writeText(url);
+        showToast("Link direto da rifa copiado! Compartilhe com seus amigos.");
+    }
+
+    function renderRifasList() {
+        const container = document.getElementById("rifas-list-container");
+        if(!container) return;
+        if(rifas.length === 0) {
+            container.innerHTML = `<div class="empty-state">✨ Nenhuma rifa disponível. Acesse o painel admin para criar.</div>`;
+            return;
+        }
+        container.innerHTML = rifas.map(r => {
+            const { ocupadas } = getCotasIndisponiveis(r.id);
+            const vendidas = ocupadas.length;
+            return `
+                <div class="rifa-card" data-rifa-id="${r.id}">
+                    <div class="rifa-nome">🎫 ${escapeHtml(r.nome)}</div>
+                    <div class="rifa-desc">${escapeHtml(r.desc)}</div>
+                    <div class="info-row"><span>💰 Valor por cota:</span><span class="preco">R$ ${r.preco.toFixed(2)}</span></div>
+                    <div class="info-row"><span>🎯 Total de cotas:</span><span>${r.totalCotas}</span></div>
+                    <div class="info-row"><span>🎟️ Cotas vendidas:</span><span>${vendidas} / ${r.totalCotas}</span></div>
+                    <div class="flex-buttons">
+                        <button class="btn-comprar" data-id="${r.id}">🎲 Comprar</button>
+                        <button class="btn-copy-rifa" data-id="${r.id}" data-nome="${escapeHtml(r.nome)}">🔗 Copiar Link</button>
+                        <button class="btn-whatsapp-rifa" data-id="${r.id}" data-nome="${escapeHtml(r.nome)}">💬 WhatsApp</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+        
+        document.querySelectorAll('.btn-comprar').forEach(btn => {
+            btn.addEventListener('click', (e) => openModalCompra(parseInt(btn.dataset.id)));
+        });
+        document.querySelectorAll('.btn-copy-rifa').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const id = parseInt(btn.dataset.id);
+                copiarLinkRifa(id);
+            });
+        });
+        document.querySelectorAll('.btn-whatsapp-rifa').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const id = parseInt(btn.dataset.id);
+                const nome = btn.dataset.nome;
+                compartilharRifaWhatsApp(id, nome);
+            });
+        });
+    }
+
+    function highlightRifaFromUrl() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const rifaId = urlParams.get('rifa');
+        if(rifaId) {
+            const targetCard = document.querySelector(`.rifa-card[data-rifa-id="${rifaId}"]`);
+            if(targetCard) {
+                targetCard.classList.add('highlight');
+                targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                setTimeout(() => targetCard.classList.remove('highlight'), 3000);
+                showToast(`🎯 Rifa em destaque! Clique em "Comprar" para participar.`);
+            } else {
+                // Se a rifa ainda não foi renderizada (por exemplo, se acabou de carregar), tenta novamente após 500ms
+                setTimeout(() => {
+                    const card = document.querySelector(`.rifa-card[data-rifa-id="${rifaId}"]`);
+                    if(card) {
+                        card.classList.add('highlight');
+                        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        setTimeout(() => card.classList.remove('highlight'), 3000);
+                    }
+                }, 500);
+            }
+        }
+    }
+
+    function openModalCompra(rifaId) {
+        const rifa = rifas.find(r => r.id === rifaId);
+        if(!rifa) return;
+        currentRifaDetalhe = rifa;
+        cotasSelecionadas = [];
+        const { ocupadas, reservadas } = getCotasIndisponiveis(rifaId);
+        const indisponiveis = new Set([...ocupadas, ...reservadas]);
+        let numerosHtml = `<div class="numero-grid">`;
+        for(let i=1; i<=rifa.totalCotas; i++) {
+            let classe = "numero disponivel";
+            if(indisponiveis.has(i)) {
+                if(ocupadas.includes(i)) classe = "numero vendido";
+                else if(reservadas.includes(i)) classe = "numero reservado";
+            }
+            numerosHtml += `<div class="${classe}" data-numero="${i}">${i}</div>`;
+        }
+        numerosHtml += `</div>`;
+        document.getElementById("modal-detalhes").innerHTML = `
+            <p><strong>${escapeHtml(rifa.nome)}</strong> · R$ ${rifa.preco.toFixed(2)} por cota</p>
+            <p>Selecione os números disponíveis (verde):</p>
+            ${numerosHtml}
+            <div id="selecionados-info" style="margin-top:10px; font-weight:bold;">Nenhum número selecionado</div>
+        `;
+        document.getElementById("modal-rifa-nome").innerText = `🎯 ${rifa.nome}`;
+        document.getElementById("comprador-nome").value = "";
+        document.getElementById("comprador-email").value = "";
+        document.getElementById("comprador-telefone").value = "";
+        document.getElementById("erro-compra").innerText = "";
+        document.getElementById("compra-modal").style.display = "flex";
+        setTimeout(() => {
+            document.querySelectorAll('.numero.disponivel').forEach(el => {
+                el.addEventListener('click', (e) => {
+                    const num = parseInt(el.dataset.numero);
+                    if(cotasSelecionadas.includes(num)) {
+                        cotasSelecionadas = cotasSelecionadas.filter(n => n !== num);
+                        el.classList.remove('selecionado');
+                    } else {
+                        cotasSelecionadas.push(num);
+                        el.classList.add('selecionado');
+                    }
+                    const total = cotasSelecionadas.length * currentRifaDetalhe.preco;
+                    const divInfo = document.getElementById("selecionados-info");
+                    if(cotasSelecionadas.length === 0) divInfo.innerHTML = "Nenhum número selecionado";
+                    else divInfo.innerHTML = `🎲 Números: ${cotasSelecionadas.sort((a,b)=>a-b).join(', ')} | Total: R$ ${total.toFixed(2)}`;
+                });
+            });
+        }, 50);
+    }
+
+    function finalizarPedido() {
+        if(!currentRifaDetalhe) return;
+        const nome = document.getElementById("comprador-nome").value.trim();
+        const email = document.getElementById("comprador-email").value.trim();
+        const telefone = document.getElementById("comprador-telefone").value.trim();
+        if(!nome || !email || !telefone) {
+            document.getElementById("erro-compra").innerText = "Preencha todos os dados!";
+            return;
+        }
+        if(cotasSelecionadas.length === 0) {
+            document.getElementById("erro-compra").innerText = "Selecione pelo menos uma cota!";
+            return;
+        }
+        const { ocupadas, reservadas } = getCotasIndisponiveis(currentRifaDetalhe.id);
+        const todasIndisponiveis = new Set([...ocupadas, ...reservadas]);
+        if(cotasSelecionadas.some(c => todasIndisponiveis.has(c))) {
+            document.getElementById("erro-compra").innerText = "Algumas cotas não estão mais disponíveis! Recarregue.";
+            openModalCompra(currentRifaDetalhe.id);
+            return;
+        }
+        const novoPedido = {
+            id: nextPedidoId++,
+            rifaId: currentRifaDetalhe.id,
+            cotas: [...cotasSelecionadas],
+            status: "pending",
+            comprador: { nome, email, telefone },
+            data: new Date().toISOString()
+        };
+        pedidos.push(novoPedido);
+        saveData();
+        document.getElementById("compra-modal").style.display = "none";
+        exibirPagamentoPix(novoPedido);
+        renderRifasList();
+        if(adminAutenticado) renderAdminPanel();
+    }
+
+    // Painel Admin
+    function renderAdminPanel() {
+        if(!adminAutenticado) return;
+        document.getElementById("admin-chave-pix-input").value = chavePix;
+        const containerRifas = document.getElementById("admin-rifas-list");
+        if(rifas.length === 0) containerRifas.innerHTML = `<div class="empty-state">Nenhuma rifa criada.</div>`;
+        else {
+            containerRifas.innerHTML = rifas.map(r => `
+                <div style="background:#f8fafc; margin-bottom:1rem; padding:1rem; border-radius:1.5rem;">
+                    <strong>🎫 ${escapeHtml(r.nome)}</strong> - R$ ${r.preco} | Cotas: ${r.totalCotas}
+                    <div class="flex-buttons" style="margin-top:0.5rem;">
+                        <button class="delete-rifa" data-id="${r.id}" style="background:#b91c1c;">🗑️ Excluir Rifa</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        document.querySelectorAll('.delete-rifa').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const id = parseInt(btn.dataset.id);
+                if(confirm("Excluir esta rifa e todos os pedidos?")) {
+                    rifas = rifas.filter(r => r.id !== id);
+                    pedidos = pedidos.filter(p => p.rifaId !== id);
+                    saveData();
+                    renderAdminPanel();
+                    renderRifasList();
+                    showToast("Rifa removida.");
+                }
+            });
+        });
+        const pendentes = pedidos.filter(p => p.status === 'pending');
+        document.getElementById("pending-orders-list").innerHTML = pendentes.length ? pendentes.map(p => {
+            const rifaNome = rifas.find(r => r.id === p.rifaId)?.nome || "Rifa removida";
+            return `<div class="pedido-item">
+                <strong>Pedido #${p.id}</strong> - Rifa: ${escapeHtml(rifaNome)}<br>
+                Cotas: ${p.cotas.sort((a,b)=>a-b).join(', ')}<br>
+                Comprador: ${escapeHtml(p.comprador.nome)} (${escapeHtml(p.comprador.email)})<br>
+                <div class="flex-buttons" style="margin-top:0.5rem;">
+                    <button class="aprovar-pedido" data-id="${p.id}" style="background:#059669;">✅ Aprovar</button>
+                    <button class="rejeitar-pedido" data-id="${p.id}" style="background:#dc2626;">❌ Rejeitar</button>
+                </div>
+            </div>`;
+        }).join('') : "<p>Nenhum pedido pendente.</p>";
+        const aprovados = pedidos.filter(p => p.status === 'approved');
+        document.getElementById("approved-orders-list").innerHTML = aprovados.length ? aprovados.map(p => `<div class="pedido-item">✅ Pedido #${p.id} - Cotas: ${p.cotas.join(', ')} - ${escapeHtml(p.comprador.nome)}</div>`).join('') : "<p>Nenhum pedido aprovado.</p>";
+        document.querySelectorAll('.aprovar-pedido').forEach(btn => btn.addEventListener('click', (e) => alterarStatusPedido(parseInt(btn.dataset.id), 'approved')));
+        document.querySelectorAll('.rejeitar-pedido').forEach(btn => btn.addEventListener('click', (e) => alterarStatusPedido(parseInt(btn.dataset.id), 'rejected')));
+    }
+
+    function alterarStatusPedido(pedidoId, novoStatus) {
+        const pedido = pedidos.find(p => p.id === pedidoId);
+        if(pedido) { pedido.status = novoStatus; saveData(); renderAdminPanel(); renderRifasList(); showToast(`Pedido #${pedidoId} ${novoStatus === 'approved' ? 'aprovado' : 'rejeitado'}.`); }
+    }
+
+    function criarNovaRifa() {
+        const nome = prompt("Nome da rifa (ex: Sorteio Xbox)");
+        if(!nome) return;
+        const desc = prompt("Descrição do prêmio");
+        const preco = parseFloat(prompt("Preço por cota (R$):", "10"));
+        const totalCotas = parseInt(prompt("Número total de cotas:", "100"));
+        if(isNaN(preco) || isNaN(totalCotas) || totalCotas <= 0) return alert("Valores inválidos");
+        rifas.push({ id: nextRifaId++, nome, desc: desc || "Sorteio especial", preco, totalCotas });
+        saveData();
+        renderRifasList();
+        if(adminAutenticado) renderAdminPanel();
+        showToast(`Rifa "${nome}" criada!`);
+    }
+
+    function acompanharPedidos(email) {
+        const meusPedidos = pedidos.filter(p => p.comprador.email.toLowerCase() === email.toLowerCase());
+        const container = document.getElementById("resultado-acompanhamento");
+        if(meusPedidos.length === 0) {
+            container.innerHTML = `<div class="empty-state">😕 Nenhum pedido encontrado para ${escapeHtml(email)}.</div>`;
+            return;
+        }
+        container.innerHTML = `<h4>📋 Seus pedidos (${meusPedidos.length})</h4>` + meusPedidos.map(p => {
+            const rifa = rifas.find(r => r.id === p.rifaId);
+            const statusText = p.status === 'pending' ? '⏳ Aguardando pagamento' : '✅ Pagamento aprovado';
+            const statusClass = p.status === 'pending' ? 'status-pending' : 'status-approved';
+            return `
+                <div class="acompanhamento-item">
+                    <div><strong>🎫 ${rifa ? escapeHtml(rifa.nome) : 'Rifa removida'}</strong></div>
+                    <div>Números: ${p.cotas.sort((a,b)=>a-b).join(', ')}</div>
+                    <div>Valor: R$ ${(p.cotas.length * (rifa?.preco || 0)).toFixed(2)}</div>
+                    <div><span class="status-badge ${statusClass}">${statusText}</span></div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function compartilharLinkGeralWhatsApp() {
+        const url = window.location.href.split('?')[0];
+        const texto = `🎟️ AR da Sorte - Participe das nossas rifas! Clique no link e escolha seus números:\n${url}`;
+        window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank');
+    }
+
+    function switchTab(tab) {
+        document.querySelectorAll('.view').forEach(v => v.style.display = 'none');
+        document.getElementById(`${tab}-view`).style.display = 'block';
+        document.querySelectorAll('.tab-btn').forEach(btn => { if(btn.dataset.tab === tab) btn.classList.add('active'); else btn.classList.remove('active'); });
+        if(tab === 'rifas') {
+            renderRifasList();
+            highlightRifaFromUrl();
+        }
+        if(tab === 'share') {
+            document.getElementById("share-link-input").value = window.location.href.split('?')[0];
+        }
+        if(tab === 'admin') {
+            if(adminAutenticado) { document.getElementById("admin-panel-content").style.display = "block"; renderAdminPanel(); }
+            else document.getElementById("admin-panel-content").style.display = "none";
+        }
+    }
+
+    // Eventos e inicialização
+    document.addEventListener("DOMContentLoaded", () => {
+        loadData();
+        renderRifasList();
+        highlightRifaFromUrl();
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+        document.getElementById("close-modal")?.addEventListener('click', () => document.getElementById("compra-modal").style.display = "none");
+        document.getElementById("close-pix-modal")?.addEventListener('click', () => document.getElementById("pix-modal").style.display = "none");
+        document.getElementById("voltar-rifas-btn")?.addEventListener('click', () => { document.getElementById("pix-modal").style.display = "none"; switchTab('rifas'); });
+        document.getElementById("finalizar-pedido-btn")?.addEventListener('click', finalizarPedido);
+        document.getElementById("copiar-codigo-pix")?.addEventListener('click', () => { const codigo = document.getElementById("pix-codigo-copia").innerText; navigator.clipboard.writeText(codigo); showToast("Código Pix copiado!"); });
+        document.getElementById("copy-link-btn")?.addEventListener('click', () => { navigator.clipboard.writeText(window.location.href.split('?')[0]); showToast("Link geral copiado!"); });
+        document.getElementById("share-whatsapp-geral")?.addEventListener('click', compartilharLinkGeralWhatsApp);
+        document.getElementById("btn-acompanhar")?.addEventListener('click', () => { const email = document.getElementById("acompanhar-email").value.trim(); if(email) acompanharPedidos(email); else showToast("Digite um e-mail."); });
+        document.getElementById("login-admin-btn")?.addEventListener('click', () => {
+            const pass = document.getElementById("admin-pass").value;
+            if(pass === ADMIN_SENHA) { adminAutenticado = true; document.getElementById("admin-panel-content").style.display = "block"; renderAdminPanel(); showToast("Admin logado!"); }
+            else { alert("Senha incorreta!"); adminAutenticado=false; }
+        });
+        document.getElementById("create-rifa-btn")?.addEventListener('click', () => { if(adminAutenticado) criarNovaRifa(); else alert("Login admin necessário"); });
+        document.getElementById("salvar-chave-pix-btn")?.addEventListener('click', () => { if(adminAutenticado) { const nova = document.getElementById("admin-chave-pix-input").value; if(nova) { chavePix = nova.trim(); saveData(); showToast("Chave PIX atualizada!"); } else alert("Chave inválida"); } else alert("Login admin necessário"); });
+        switchTab('rifas');
+        window.addEventListener('click', (e) => { if(e.target === document.getElementById("compra-modal")) document.getElementById("compra-modal").style.display = "none"; if(e.target === document.getElementById("pix-modal")) document.getElementById("pix-modal").style.display = "none"; });
+    });
+</script>
+</body>
+</html>
